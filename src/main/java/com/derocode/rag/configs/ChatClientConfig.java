@@ -2,10 +2,7 @@ package com.derocode.rag.configs;
 
 import com.derocode.rag.advisors.SimpleLoggerAdvisor;
 import io.modelcontextprotocol.client.McpSyncClient;
-import io.modelcontextprotocol.spec.McpSchema;
-import org.jspecify.annotations.NonNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -13,15 +10,13 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
+
 import java.util.List;
-import java.util.Map;
 
 
+@Slf4j
 @Configuration
 public class ChatClientConfig {
-
-    private static final Logger log = LoggerFactory.getLogger(ChatClientConfig.class);
 
     private final SimpleLoggerAdvisor simpleLoggerAdvisor;
 
@@ -46,10 +41,10 @@ public class ChatClientConfig {
 //            log.info("Content: {}", message.content());
 //        });
         ToolCallbackProvider provider = ToolCallbackProvider.from(toolCallbacks);
-//        for(ToolCallback toolCallback : toolCallbacks){
-//            log.info("Tool name: {}", toolCallback.getToolDefinition().name());
-//            log.info("Tool schema: {}", toolCallback.getToolDefinition().inputSchema());
-//        }
+        for(ToolCallback toolCallback : toolCallbacks){
+            log.info("Tool name: {}", toolCallback.getToolDefinition().name());
+            log.info("Tool schema: {}", toolCallback.getToolDefinition().inputSchema());
+        }
         return ChatClient.builder(chatModel)
 //                .defaultAdvisors(simpleLoggerAdvisor)
                 .defaultTools(provider)

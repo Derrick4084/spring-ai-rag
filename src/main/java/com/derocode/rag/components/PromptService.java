@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Component
 public class PromptService {
 
-    private static final Logger log = LoggerFactory.getLogger(PromptService.class);
+//    private static final Logger log = LoggerFactory.getLogger(PromptService.class);
 
     @Value("classpath:prompts/base.st")
     private Resource base;
