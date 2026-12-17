@@ -12,35 +12,32 @@ import io.qdrant.client.grpc.Common;
 import io.qdrant.client.grpc.Common.*;
 import io.qdrant.client.grpc.Points;
 import io.qdrant.client.grpc.Points.*;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.ai.document.Document;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
-import java.util.stream.Stream;
-
-import org.slf4j.*;
 
 import static io.qdrant.client.ConditionFactory.matchKeyword;
 
+@Slf4j
 @Service
 public class IngestionService {
 
-    private static final Logger log = LoggerFactory.getLogger(IngestionService.class);
     private final DocumentReaderFactory readerFactory;
     private final DocumentSplitterFactory splitterFactory;
     private final QdrantClient qdrantClient;
     private final QdrantIndexerService indexerService;
     private final PointMetaDataRepository pointMetaDataRepository;
+    private final DocumentLoaderService documentLoaderService;
 
     private final String collectionName;
 
@@ -49,7 +46,7 @@ public class IngestionService {
             DocumentSplitterFactory splitterFactory,
             QdrantClient qdrantClient,
             QdrantIndexerService indexerService,
-            PointMetaDataRepository pointMetaDataRepository,
+            PointMetaDataRepository pointMetaDataRepository, DocumentLoaderService documentLoaderService,
             @Value("${spring.ai.vectorstore.qdrant.collection-name}") String collectionName
     ) {
         this.readerFactory = readerFactory;
@@ -57,40 +54,59 @@ public class IngestionService {
         this.qdrantClient = qdrantClient;
         this.indexerService = indexerService;
         this.pointMetaDataRepository = pointMetaDataRepository;
+        this.documentLoaderService = documentLoaderService;
         this.collectionName = collectionName;
     }
 
     public void loadAll() throws IOException {
+        List<Resource> resources = documentLoaderService.loadAll();
+        processResources(resources);
+    }
 
-        PathMatchingResourcePatternResolver resolver =
-                new PathMatchingResourcePatternResolver();
+    public void loadPdf() throws IOException{
+        List<Resource> resources = documentLoaderService.loadPdf();
+        processResources(resources);
+    }
 
-        Resource[] pdfs =
-                resolver.getResources("classpath:documents/pdf/*.pdf");
+    public void loadTxt() throws IOException{
+        List<Resource> resources = documentLoaderService.loadTxt();
+        processResources(resources);
+    }
 
-        Resource[] markdown =
-                resolver.getResources("classpath:documents/markdown/*.md");
+    public void loadMarkDown() throws IOException{
+        List<Resource> resources = documentLoaderService.loadMarkdown();
+        processResources(resources);
+    }
 
-        Resource[] text =
-                resolver.getResources("classpath:documents/text/*.txt");
 
-        List<Resource> resources = Stream.of(
-                        pdfs,
-                        markdown,
-                        text
-                ).flatMap(Arrays::stream)
-                .toList();
+    public void removeDocument(@NonNull Document document) {
 
+        String hash = document.getMetadata().get("document_hash").toString();
+        String fileName = document.getMetadata().get("file_name").toString();
+
+
+        try {
+            qdrantClient.deleteAsync(
+                    collectionName,
+                    Common.Filter.newBuilder()
+                            .addMust(matchKeyword("document_hash", hash))
+                            .build()
+            ).get();
+        } catch (InterruptedException | ExecutionException e) {
+            throw new RuntimeException(e);
+        }
+
+    }
+
+
+    private void processResources(List<Resource> resources) throws IOException {
 
         for(var resource: resources) {
-
-
             String resourceHash = ResourceHashGenerator.generate(resource);
             String fileName = resource.getFilename();
             String filePath = resource.getFilePath().toString();
 
             Optional<PointMetaData> point = pointMetaDataRepository.findByFileNameAndFilePath(fileName, filePath);
-
 
             if (point.isPresent() && Objects.equals(point.get().getDocumentHash(), resourceHash)) {
                 continue;
@@ -123,7 +139,6 @@ public class IngestionService {
 
             }
 
-
             List<Points.PointStruct> pointStructs = indexerService.toPoints(chunks);
 
             UpdateResult pointsResult;
@@ -143,7 +158,6 @@ public class IngestionService {
             if (pointsResult.getStatus() != UpdateStatus.Completed) {
                 throw new IllegalStateException("Qdrant upsert failed");
             }
-
 
             if(point.isPresent()){
                 PointMetaData pointMetaData = point.get();
@@ -172,25 +186,6 @@ public class IngestionService {
                 pointMetaDataRepository.save(data);
 
             }
-         }
-    }
-
-    public void removeDocument(@NonNull Document document) {
-
-        String hash = document.getMetadata().get("document_hash").toString();
-        String fileName = document.getMetadata().get("file_name").toString();
-
-
-        try {
-            qdrantClient.deleteAsync(
-                    collectionName,
-                    Common.Filter.newBuilder()
-                            .addMust(matchKeyword("document_hash", hash))
-                            .build()
-            ).get();
-        } catch (InterruptedException | ExecutionException e) {
-            throw new RuntimeException(e);
         }
-
     }
 }

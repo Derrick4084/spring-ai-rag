@@ -182,8 +182,9 @@
     async function send() {
 
         const question = prompt.value.trim();
-        if (question.length === 0)
+        if (question.length === 0) {
             return;
+        }
         createUserMessage(question);
         prompt.value = "";
         sendButton.disabled = true;

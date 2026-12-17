@@ -51,9 +51,6 @@ public class ChatService {
 
 
 
-
-
-
     public Flux<String> sendStream(String prompt, String uuid, String timezone) {
 
         ChatClient.ChatClientRequestSpec requestSpec = chatClient.prompt()
@@ -63,8 +60,10 @@ public class ChatService {
                 promptService.getSystemPrompt(
                         PromptType.BASE,
                         PromptType.CART,
+                        PromptType.CUSTOMER,
                         PromptType.PRODUCT,
                         PromptType.DATETIME,
+                        PromptType.ORDER,
                         PromptType.RAG,
                         PromptType.WEATHER
                 ))

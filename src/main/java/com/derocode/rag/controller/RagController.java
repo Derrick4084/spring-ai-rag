@@ -82,9 +82,9 @@ public class RagController {
 
     /**
      * Document Ingestion API
-     * POST <a href="http://localhost:8080/rag/ingest">...</a>
+     * POST <a href="http://localhost:8080/rag/ingestAll">...</a>
      */
-    @PostMapping("/ingest")
+    @PostMapping("/ingestAll")
     public ResponseEntity<String> ingestDocuments() {
 
         try {
@@ -94,6 +94,54 @@ public class RagController {
         }
 
         return ResponseEntity.ok("Loaded successfully");
+    }
+
+    /**
+     * Pdf Document Ingestion API
+     * POST <a href="http://localhost:8080/rag/ingestPdfs">...</a>
+     */
+    @PostMapping("/ingestPdfs")
+    public ResponseEntity<String> ingestPdfs() {
+
+        try {
+            readerService.loadPdf();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        return ResponseEntity.ok("Loaded Pdf documents successfully");
+    }
+
+    /**
+     * Pdf Document Ingestion API
+     * POST <a href="http://localhost:8080/rag/ingestTxt">...</a>
+     */
+    @PostMapping("/ingestTxt")
+    public ResponseEntity<String> ingestTxt() {
+
+        try {
+            readerService.loadTxt();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        return ResponseEntity.ok("Loaded text documents successfully");
+    }
+
+    /**
+     * Pdf Document Ingestion API
+     * POST <a href="http://localhost:8080/rag/ingestMd">...</a>
+     */
+    @PostMapping("/ingestMd")
+    public ResponseEntity<String> ingestMd() {
+
+        try {
+            readerService.loadMarkDown();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        return ResponseEntity.ok("Loaded markdown documents successfully");
     }
 
     /**

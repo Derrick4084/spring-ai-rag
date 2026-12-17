@@ -5,12 +5,10 @@ import io.qdrant.client.VectorsFactory;
 import io.qdrant.client.grpc.Common.*;
 import io.qdrant.client.grpc.JsonWithInt.Value;
 import io.qdrant.client.grpc.Points.*;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -19,10 +17,9 @@ import java.util.*;
 import static io.qdrant.client.ValueFactory.value;
 
 
+//@Slf4j
 @Service
 public class QdrantIndexerService {
-
-    private static final Logger log = LoggerFactory.getLogger(QdrantIndexerService.class);
 
     private final EmbeddingModel embeddingModel;
 

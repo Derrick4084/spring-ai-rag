@@ -35,9 +35,6 @@ spring:
         request-timeout: 30s
         type: SYNC
 
-
-
-
 #logging:
 #  level:
 #    org.springframework.ai: DEBUG
